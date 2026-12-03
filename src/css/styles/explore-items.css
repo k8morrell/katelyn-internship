@@ -1,0 +1,64 @@
+.explore-items__filters {
+  margin-bottom: 20px;
+}
+
+.d-item.explore-items__visible {
+  display: block;
+}
+
+.explore-items__skeleton-card {
+  position: relative;
+}
+
+.explore-items__skeleton-card > .skeleton-box {
+  display: block;
+}
+
+.explore-items__skeleton-author {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+
+.explore-items__skeleton-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.explore-items__buy-link {
+  display: block;
+  width: 80%;
+  margin: 5px auto;
+  padding: 8px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.dark-scheme .explore-items__buy-link {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+
+.explore-items__buy-link:hover,
+.explore-items__buy-link:focus {
+  color: #fff;
+  background: #8364e2;
+  border-color: #8364e2;
+}
+
+.explore-items__load-more {
+  margin-top: 20px;
+}
+
+.explore-items__load-more button {
+  border: 0;
+}
+
+.explore-items__message {
+  margin: 24px 0;
+}
