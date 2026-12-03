@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import AuthorImage from "../../images/author_thumbnail.jpg";
 import Skeleton from "../UI/Skeleton";
+import useAOSRefresh from "../../hooks/useAOSRefresh";
 import "../../css/styles/top-sellers.css";
 
 const TOP_SELLERS_URL =
@@ -35,6 +36,8 @@ const TopSellers = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+
+  useAOSRefresh(`${loading}-${sellers.length}`);
 
   useEffect(() => {
     let isMounted = true;
@@ -103,7 +106,7 @@ const TopSellers = () => {
                 No top sellers are available right now.
               </p>
             ) : (
-              <ol className="author_list">
+              <ol className="author_list" data-aos="fade">
                 {sellers.map((seller) => (
                   <li key={seller.id || seller.authorId}>
                     <div className="author_list_pp">
