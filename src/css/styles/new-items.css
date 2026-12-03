@@ -1,0 +1,139 @@
+.new-items__carousel {
+  margin-top: 20px;
+}
+
+.new-items__viewport {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.new-items__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.new-items__slide {
+  flex: 0 0 calc((100% - 72px) / 4);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.new-items__skeleton-card > .skeleton-box {
+  display: block;
+}
+
+.new-items__slide .nft__item_wrap {
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.new-items__slide .nft__item_wrap > a {
+  height: 100%;
+}
+
+.new-items__slide .nft__item_preview {
+  width: 100%;
+  height: 100% !important;
+  object-fit: cover;
+}
+
+.new-items__view-link {
+  display: block;
+  width: 80%;
+  margin: 5px auto;
+  padding: 8px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.dark-scheme .new-items__view-link {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+
+.new-items__view-link:hover,
+.new-items__view-link:focus {
+  color: #fff;
+  background: #8364e2;
+  border-color: #8364e2;
+}
+
+.new-items__controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.new-items__arrow {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #8364e2;
+  color: #fff;
+  cursor: pointer;
+}
+
+.new-items__arrow:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.new-items__skeletons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.new-items__skeleton-card {
+  position: relative;
+  min-width: 0;
+}
+
+.new-items__skeleton-card > .skeleton-box {
+  display: block;
+}
+
+.new-items__skeleton-author {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+
+.new-items__skeleton-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.new-items__message {
+  margin: 24px 0;
+}
+
+@media (max-width: 991px) {
+  .new-items__slide {
+    flex-basis: calc((100% - 24px) / 2);
+  }
+
+  .new-items__skeletons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575px) {
+  .new-items__slide {
+    flex-basis: 100%;
+  }
+
+  .new-items__skeletons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

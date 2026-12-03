@@ -8,6 +8,7 @@ import "../css/styles/detail-skeletons.css";
 
 const API_BASE =
   "https://us-central1-nft-cloud-functions.cloudfunctions.net";
+const AUTHOR_FEEDS = ["newItems", "hotCollections"];
 
 const Author = () => {
   const { authorId } = useParams();
@@ -32,18 +33,36 @@ const Author = () => {
     setLoading(true);
     setError("");
 
-    axios
-      .get(`${API_BASE}/hotCollections`)
-      .then(({ data }) => {
+    Promise.all(
+      AUTHOR_FEEDS.map(async (feed) => {
+        const { data } = await axios.get(`${API_BASE}/${feed}`);
         if (!Array.isArray(data)) {
-          throw new Error("The hot collections response was not a list.");
+          throw new Error(`The ${feed} response was not a list.`);
         }
-
+        if (data.some((item) => !item.nftId)) {
+          throw new Error(
+            `The ${feed} response contained an item without an ID.`
+          );
+        }
+        return data;
+      })
+    )
+      .then((details) => {
+        const nftIds = [
+          ...new Set(details.flat().map((item) => String(item.nftId))),
+        ];
         return Promise.all(
-          data.map(({ nftId }) =>
+          nftIds.map((nftId) =>
             axios
               .get(`${API_BASE}/itemDetails`, { params: { nftId } })
-              .then((response) => response.data)
+              .then(({ data }) => {
+                if (!data || String(data.nftId) !== nftId) {
+                  throw new Error(
+                    `Item details were unavailable for item ${nftId}.`
+                  );
+                }
+                return data;
+              })
           )
         );
       })
@@ -53,13 +72,17 @@ const Author = () => {
             String(item.ownerId) === authorId ||
             String(item.creatorId) === authorId
         );
-        const firstItem = authorItems[0];
-        const isOwner = String(firstItem?.ownerId) === authorId;
-        const nextProfile = firstItem
+        const profileItem =
+          authorItems.find((item) => String(item.ownerId) === authorId) ||
+          authorItems[0];
+        const isOwner = String(profileItem?.ownerId) === authorId;
+        const nextProfile = profileItem
           ? {
               id: authorId,
-              name: isOwner ? firstItem.ownerName : firstItem.creatorName,
-              image: isOwner ? firstItem.ownerImage : firstItem.creatorImage,
+              name: isOwner ? profileItem.ownerName : profileItem.creatorName,
+              image: isOwner
+                ? profileItem.ownerImage
+                : profileItem.creatorImage,
             }
           : null;
 
@@ -72,7 +95,7 @@ const Author = () => {
       .catch((requestError) => {
         console.error("Failed to load author profile:", requestError);
         if (isMounted) {
-          setError("Unable to load this creator. Please try again later.");
+          setError("Unable to load this profile. Please try again later.");
           setLoading(false);
         }
       });
@@ -88,18 +111,18 @@ const Author = () => {
         <div id="top"></div>
         <section
           id="profile_banner"
-          aria-label="Creator profile banner"
+          aria-label="Author profile banner"
           className="text-light"
           style={{ background: `url(${AuthorBanner}) top` }}
         ></section>
 
-        <section aria-label="Creator profile">
+        <section aria-label="Author profile">
           <div className="container">
             {loading && (
               <div
                 className="author-skeleton"
                 role="status"
-                aria-label="Loading creator profile"
+                aria-label="Loading author profile"
                 aria-busy="true"
               >
                 <div className="author-skeleton__profile">
@@ -151,13 +174,12 @@ const Author = () => {
             )}
             {!loading && !error && !authorId && (
               <div className="text-center">
-                Select a creator from a Hot Collections card to view their
-                profile.
+                Select an author or creator to view their profile.
               </div>
             )}
             {!loading && !error && authorId && !profile && (
               <div className="text-center" role="alert">
-                Creator not found.
+                Profile not found.
               </div>
             )}
             {!loading && !error && profile && (
@@ -175,7 +197,7 @@ const Author = () => {
                               @{profile.id}
                             </span>
                             <span className="profile_wallet">
-                              Creator ID: {profile.id}
+                              Profile ID: {profile.id}
                             </span>
                           </h4>
                         </div>

@@ -12707,6 +12707,7 @@ a.read_more i {
 .switch {
   margin-bottom: -5px;
   -webkit-appearance: none;
+  appearance: none;
   height: 24px;
   width: 44px;
   background-color: #eeeeee;
@@ -15145,7 +15146,6 @@ a.btn-slider:hover {
   margin: 0 6px;
   display: inline-block;
   zoom: 1;
-  *display: inline;
 }
 
 .testi-slider .flex-control-paging li a {
@@ -15154,7 +15154,7 @@ a.btn-slider:hover {
   height: 8px;
   display: block;
   border: solid 1px #fff;
-  cursor: poInter;
+  cursor: pointer;
   text-indent: -9999px;
   -webkit-border-radius: 20px;
   -moz-border-radius: 20px;
@@ -16713,4 +16713,14 @@ img {
 
 .no-cursor {
   cursor: not-allowed;
+}
+
+html,
+html * {
+  cursor: default !important;
+}
+
+html :is(a, button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]),
+html :is(a, button, [role="button"]) * {
+  cursor: pointer !important;
 }
