@@ -1,0 +1,17 @@
+.top-sellers__skeleton-list li {
+  break-inside: avoid;
+}
+
+.top-sellers__skeleton-list .skeleton-box {
+  display: block;
+}
+
+.top-sellers__skeleton-list .author_list_info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.top-sellers__message {
+  margin: 24px 0;
+}

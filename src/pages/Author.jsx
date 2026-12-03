@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 import AuthorBanner from "../images/author_banner.jpg";
+import AuthorImage from "../images/author_thumbnail.jpg";
 import AuthorItems from "../components/author/AuthorItems";
 import Skeleton from "../components/UI/Skeleton";
 import "../css/styles/detail-skeletons.css";
@@ -33,24 +34,39 @@ const Author = () => {
     setLoading(true);
     setError("");
 
-    Promise.all(
-      AUTHOR_FEEDS.map(async (feed) => {
-        const { data } = await axios.get(`${API_BASE}/${feed}`);
-        if (!Array.isArray(data)) {
-          throw new Error(`The ${feed} response was not a list.`);
-        }
-        if (data.some((item) => !item.nftId)) {
-          throw new Error(
-            `The ${feed} response contained an item without an ID.`
-          );
+    Promise.all([
+      axios.get(`${API_BASE}/topSellers`).then(({ data }) => {
+        if (
+          !Array.isArray(data) ||
+          data.some((seller) => !seller.authorId || !seller.authorName)
+        ) {
+          throw new Error("The top sellers response contained invalid data.");
         }
         return data;
-      })
-    )
-      .then((details) => {
+      }),
+      Promise.all(
+        AUTHOR_FEEDS.map(async (feed) => {
+          const { data } = await axios.get(`${API_BASE}/${feed}`);
+          if (!Array.isArray(data)) {
+            throw new Error(`The ${feed} response was not a list.`);
+          }
+          if (data.some((item) => !item.nftId)) {
+            throw new Error(
+              `The ${feed} response contained an item without an ID.`
+            );
+          }
+          return data;
+        })
+      ),
+    ])
+      .then(([sellers, feeds]) => {
         const nftIds = [
-          ...new Set(details.flat().map((item) => String(item.nftId))),
+          ...new Set(feeds.flat().map((item) => String(item.nftId))),
         ];
+        const sellerProfile = sellers.find(
+          (seller) => String(seller.authorId) === authorId
+        );
+
         return Promise.all(
           nftIds.map((nftId) =>
             axios
@@ -64,9 +80,9 @@ const Author = () => {
                 return data;
               })
           )
-        );
+        ).then((details) => ({ sellerProfile, details }));
       })
-      .then((details) => {
+      .then(({ sellerProfile, details }) => {
         const authorItems = details.filter(
           (item) =>
             String(item.ownerId) === authorId ||
@@ -76,15 +92,26 @@ const Author = () => {
           authorItems.find((item) => String(item.ownerId) === authorId) ||
           authorItems[0];
         const isOwner = String(profileItem?.ownerId) === authorId;
-        const nextProfile = profileItem
-          ? {
-              id: authorId,
-              name: isOwner ? profileItem.ownerName : profileItem.creatorName,
-              image: isOwner
-                ? profileItem.ownerImage
-                : profileItem.creatorImage,
-            }
+        const profileName = isOwner
+          ? profileItem?.ownerName
+          : profileItem?.creatorName;
+        const profileImage = isOwner
+          ? profileItem?.ownerImage
+          : profileItem?.creatorImage;
+        const detailedProfile = profileItem
+          ? { name: profileName, image: profileImage }
           : null;
+        const nextProfile =
+          sellerProfile || detailedProfile
+            ? {
+                id: authorId,
+                name: sellerProfile?.authorName || detailedProfile?.name,
+                image:
+                  sellerProfile?.authorImage ||
+                  detailedProfile?.image ||
+                  AuthorImage,
+              }
+            : null;
 
         if (isMounted) {
           setProfile(nextProfile);
@@ -218,7 +245,13 @@ const Author = () => {
                 </div>
                 <div className="col-md-12">
                   <div className="de_tab tab_simple">
-                    <AuthorItems items={items} authorId={profile.id} />
+                    {items.length > 0 ? (
+                      <AuthorItems items={items} authorId={profile.id} />
+                    ) : (
+                      <p className="text-center">
+                        No featured items are available for this profile yet.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
