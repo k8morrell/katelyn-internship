@@ -5,6 +5,7 @@ import AuthorImage from "../../images/author_thumbnail.jpg";
 import NftImage from "../../images/nftImage.jpg";
 import Countdown from "../UI/Countdown";
 import Skeleton from "../UI/Skeleton";
+import useAOSRefresh from "../../hooks/useAOSRefresh";
 import "../../css/styles/explore-items.css";
 
 const EXPLORE_URL =
@@ -18,7 +19,10 @@ const ExploreCard = ({ item }) => {
   const shareUrl = `${window.location.origin}${itemPath}`;
 
   return (
-    <div className="d-item explore-items__visible col-lg-3 col-md-6 col-sm-6 col-xs-12">
+    <div
+      className="d-item explore-items__visible col-lg-3 col-md-6 col-sm-6 col-xs-12"
+      data-aos="fade"
+    >
       <div className="nft__item">
         <div className="author_list_pp">
           <Link
@@ -136,6 +140,8 @@ const ExploreItems = () => {
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
 
+  useAOSRefresh(`${loading}-${filter}-${visibleCount}-${items.length}`);
+
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
@@ -199,7 +205,7 @@ const ExploreItems = () => {
 
   return (
     <>
-      <div className="col-md-12 explore-items__filters">
+      <div className="col-md-12 explore-items__filters" data-aos="fade">
         <label className="visually-hidden" htmlFor="filter-items">
           Sort items
         </label>
@@ -247,6 +253,7 @@ const ExploreItems = () => {
                 type="button"
                 id="loadmore"
                 className="btn-main lead"
+                data-aos="fade-up"
                 onClick={() =>
                   setVisibleCount((count) =>
                     Math.min(count + LOAD_MORE_COUNT, sortedItems.length)

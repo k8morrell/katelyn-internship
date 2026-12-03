@@ -5,6 +5,7 @@ import Skeleton from "../UI/Skeleton";
 import Countdown from "../UI/Countdown";
 import AuthorImage from "../../images/author_thumbnail.jpg";
 import NftImage from "../../images/nftImage.jpg";
+import useAOSRefresh from "../../hooks/useAOSRefresh";
 import "../../css/styles/new-items.css";
 
 const NEW_ITEMS_URL =
@@ -147,6 +148,8 @@ const NewItems = () => {
   const [retryCount, setRetryCount] = useState(0);
   const viewportRef = useRef(null);
 
+  useAOSRefresh(`${loading}-${items.length}`);
+
   const moveCarousel = (direction) => {
     const viewport = viewportRef.current;
     const firstSlide = viewport?.querySelector(".new-items__slide");
@@ -208,7 +211,7 @@ const NewItems = () => {
         <div className="row">
           <div className="col-lg-12">
             <div className="text-center">
-              <h2>New Items</h2>
+              <h2 data-aos="fade">New Items</h2>
               <div className="small-border bg-color-2"></div>
             </div>
           </div>
@@ -235,6 +238,7 @@ const NewItems = () => {
                 <div
                   className="new-items__viewport"
                   ref={viewportRef}
+                  data-aos="fade"
                   role="region"
                   aria-label="New items"
                   aria-roledescription="carousel"

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useKeenSlider } from "keen-slider/react";
 import axios from "axios";
 import Skeleton from "../UI/Skeleton";
+import useAOSRefresh from "../../hooks/useAOSRefresh";
 import "keen-slider/keen-slider.min.css";
 import "../../css/styles/hot-collections.css";
 
@@ -22,6 +23,8 @@ const HotCollections = () => {
   const [collections, setCollections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useAOSRefresh(`${loading}-${collections.length}`);
 
   useEffect(() => {
     let isMounted = true;
@@ -115,6 +118,7 @@ const HotCollections = () => {
                 <div
                   className="keen-slider hot-collections__viewport"
                   ref={sliderRef}
+                  data-aos="fade"
                   role="region"
                   aria-label="Hot collections"
                   aria-roledescription="carousel"
