@@ -1,20 +1,21 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import axios from "axios";
 import AuthorBanner from "../images/author_banner.jpg";
 import AuthorImage from "../images/author_thumbnail.jpg";
 import AuthorItems from "../components/author/AuthorItems";
 import Skeleton from "../components/UI/Skeleton";
 import "../css/styles/detail-skeletons.css";
+import "../css/styles/author-profile.css";
 
 const API_BASE =
   "https://us-central1-nft-cloud-functions.cloudfunctions.net";
-const AUTHOR_FEEDS = ["newItems", "hotCollections"];
 
 const Author = () => {
   const { authorId } = useParams();
   const [profile, setProfile] = useState(null);
-  const [items, setItems] = useState([]);
+  const [copyStatus, setCopyStatus] = useState("");
+  const [isFollowing, setIsFollowing] = useState(false);
   const [loading, setLoading] = useState(Boolean(authorId));
   const [error, setError] = useState("");
 
@@ -26,103 +27,45 @@ const Author = () => {
     if (!authorId) {
       setLoading(false);
       setProfile(null);
-      setItems([]);
       return undefined;
     }
 
     let isMounted = true;
     setLoading(true);
     setError("");
+    setCopyStatus("");
+    setIsFollowing(false);
 
-    Promise.all([
-      axios.get(`${API_BASE}/topSellers`).then(({ data }) => {
+    axios
+      .get(`${API_BASE}/authors`, { params: { author: authorId } })
+      .then(({ data }) => {
         if (
-          !Array.isArray(data) ||
-          data.some((seller) => !seller.authorId || !seller.authorName)
-        ) {
-          throw new Error("The top sellers response contained invalid data.");
-        }
-        return data;
-      }),
-      Promise.all(
-        AUTHOR_FEEDS.map(async (feed) => {
-          const { data } = await axios.get(`${API_BASE}/${feed}`);
-          if (!Array.isArray(data)) {
-            throw new Error(`The ${feed} response was not a list.`);
-          }
-          if (data.some((item) => !item.nftId)) {
-            throw new Error(
-              `The ${feed} response contained an item without an ID.`
-            );
-          }
-          return data;
-        })
-      ),
-    ])
-      .then(([sellers, feeds]) => {
-        const nftIds = [
-          ...new Set(feeds.flat().map((item) => String(item.nftId))),
-        ];
-        const sellerProfile = sellers.find(
-          (seller) => String(seller.authorId) === authorId
-        );
-
-        return Promise.all(
-          nftIds.map((nftId) =>
-            axios
-              .get(`${API_BASE}/itemDetails`, { params: { nftId } })
-              .then(({ data }) => {
-                if (!data || String(data.nftId) !== nftId) {
-                  throw new Error(
-                    `Item details were unavailable for item ${nftId}.`
-                  );
-                }
-                return data;
-              })
+          !data ||
+          String(data.authorId) !== authorId ||
+          !data.authorName ||
+          !Array.isArray(data.nftCollection) ||
+          data.nftCollection.some(
+            (item) =>
+              !item ||
+              !item.nftId ||
+              !item.title ||
+              !item.nftImage ||
+              !Number.isFinite(Number(item.price)) ||
+              !Number.isFinite(Number(item.likes))
           )
-        ).then((details) => ({ sellerProfile, details }));
-      })
-      .then(({ sellerProfile, details }) => {
-        const authorItems = details.filter(
-          (item) =>
-            String(item.ownerId) === authorId ||
-            String(item.creatorId) === authorId
-        );
-        const profileItem =
-          authorItems.find((item) => String(item.ownerId) === authorId) ||
-          authorItems[0];
-        const isOwner = String(profileItem?.ownerId) === authorId;
-        const profileName = isOwner
-          ? profileItem?.ownerName
-          : profileItem?.creatorName;
-        const profileImage = isOwner
-          ? profileItem?.ownerImage
-          : profileItem?.creatorImage;
-        const detailedProfile = profileItem
-          ? { name: profileName, image: profileImage }
-          : null;
-        const nextProfile =
-          sellerProfile || detailedProfile
-            ? {
-                id: authorId,
-                name: sellerProfile?.authorName || detailedProfile?.name,
-                image:
-                  sellerProfile?.authorImage ||
-                  detailedProfile?.image ||
-                  AuthorImage,
-              }
-            : null;
+        ) {
+          throw new Error("The author response contained invalid profile data.");
+        }
 
         if (isMounted) {
-          setProfile(nextProfile);
-          setItems(authorItems);
+          setProfile(data);
           setLoading(false);
         }
       })
       .catch((requestError) => {
         console.error("Failed to load author profile:", requestError);
         if (isMounted) {
-          setError("Unable to load this profile. Please try again later.");
+          setError("Unable to load this author. Please try again later.");
           setLoading(false);
         }
       });
@@ -131,6 +74,21 @@ const Author = () => {
       isMounted = false;
     };
   }, [authorId]);
+
+  const copyWalletAddress = async () => {
+    if (!profile?.address || !navigator.clipboard?.writeText) {
+      setCopyStatus("Copy is not available in this browser.");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(profile.address);
+      setCopyStatus("Wallet address copied.");
+    } catch (copyError) {
+      console.error("Failed to copy author wallet address:", copyError);
+      setCopyStatus("Unable to copy wallet address.");
+    }
+  };
 
   return (
     <div id="wrapper">
@@ -165,7 +123,7 @@ const Author = () => {
                   <Skeleton width="110px" height="40px" borderRadius="24px" />
                 </div>
                 <div className="author-skeleton__items">
-                  {[0, 1, 2, 3].map((card) => (
+                  {Array.from({ length: 8 }, (_, card) => (
                     <div className="nft_coll" key={card}>
                       <div className="nft_wrap">
                         <Skeleton width="100%" height="200px" />
@@ -215,16 +173,35 @@ const Author = () => {
                   <div className="d_profile de-flex">
                     <div className="de-flex-col">
                       <div className="profile_avatar">
-                        <img src={profile.image} alt={profile.name} />
+                        <img
+                          src={profile.authorImage || AuthorImage}
+                          alt={`${profile.authorName} profile`}
+                        />
                         <i className="fa fa-check"></i>
                         <div className="profile_name">
                           <h4>
-                            {profile.name}
+                            {profile.authorName}
                             <span className="profile_username">
-                              @{profile.id}
+                              @{profile.tag}
                             </span>
-                            <span className="profile_wallet">
-                              Profile ID: {profile.id}
+                            <span className="author-profile__wallet">
+                              <span className="profile_wallet">
+                                {profile.address}
+                              </span>
+                              <button
+                                className="author-profile__copy"
+                                type="button"
+                                onClick={copyWalletAddress}
+                                aria-label="Copy wallet address"
+                              >
+                                Copy
+                              </button>
+                            </span>
+                            <span
+                              className="visually-hidden"
+                              aria-live="polite"
+                            >
+                              {copyStatus}
                             </span>
                           </h4>
                         </div>
@@ -233,20 +210,31 @@ const Author = () => {
                     <div className="profile_follow de-flex">
                       <div className="de-flex-col">
                         <div className="profile_follower">
-                          {items.length} featured{" "}
-                          {items.length === 1 ? "item" : "items"}
+                          {(
+                            Number(profile.followers) +
+                            (isFollowing ? 1 : 0)
+                          ).toLocaleString()}{" "}
+                          followers
                         </div>
-                        <Link to="/explore" className="btn-main">
-                          Explore
-                        </Link>
+                        <button
+                          type="button"
+                          className="btn-main"
+                          aria-pressed={isFollowing}
+                          onClick={() => setIsFollowing((following) => !following)}
+                        >
+                          {isFollowing ? "Following" : "Follow"}
+                        </button>
                       </div>
                     </div>
                   </div>
                 </div>
                 <div className="col-md-12">
                   <div className="de_tab tab_simple">
-                    {items.length > 0 ? (
-                      <AuthorItems items={items} authorId={profile.id} />
+                    {profile.nftCollection.length > 0 ? (
+                      <AuthorItems
+                        items={profile.nftCollection}
+                        author={profile}
+                      />
                     ) : (
                       <p className="text-center">
                         No featured items are available for this profile yet.
