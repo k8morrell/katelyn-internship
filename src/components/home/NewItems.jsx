@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import Skeleton from "../UI/Skeleton";
+import Countdown from "../UI/Countdown";
 import AuthorImage from "../../images/author_thumbnail.jpg";
 import NftImage from "../../images/nftImage.jpg";
 import "../../css/styles/new-items.css";
@@ -18,47 +19,6 @@ const formatPrice = (price) => {
   return formattedPrice.endsWith("ETH")
     ? formattedPrice
     : `${formattedPrice} ETH`;
-};
-
-const NewItemCountdown = ({ expiryDate }) => {
-  const expiryTime = new Date(expiryDate).getTime();
-  const [timeLeft, setTimeLeft] = useState(expiryTime - Date.now());
-
-  useEffect(() => {
-    if (!Number.isFinite(expiryTime) || expiryTime <= Date.now()) {
-      return undefined;
-    }
-
-    const timer = window.setInterval(() => {
-      const remaining = expiryTime - Date.now();
-      setTimeLeft(remaining);
-      if (remaining <= 0) {
-        window.clearInterval(timer);
-      }
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [expiryTime]);
-
-  if (!Number.isFinite(expiryTime)) {
-    return null;
-  }
-
-  if (timeLeft <= 0) {
-    return <div className="de_countdown">Auction ended</div>;
-  }
-
-  const totalSeconds = Math.floor(timeLeft / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const countdown =
-    days > 0
-      ? `${days}d ${hours}h ${minutes}m`
-      : `${hours}h ${minutes}m ${seconds}s`;
-
-  return <div className="de_countdown">{countdown}</div>;
 };
 
 const NewItemCard = ({ item }) => {
@@ -88,7 +48,7 @@ const NewItemCard = ({ item }) => {
             <i className="fa fa-check" aria-hidden="true"></i>
           </Link>
         </div>
-        {item.expiryDate && <NewItemCountdown expiryDate={item.expiryDate} />}
+        {item.expiryDate && <Countdown expiryDate={item.expiryDate} />}
 
         <div className="nft__item_wrap">
           <div className="nft__item_extra">
